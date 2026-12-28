@@ -1,24 +1,58 @@
-# Time Domain Astronomy Sources Populations
+# TdasPop
 
-[![tests](https://github.com/rbiswas4/TdasPop/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/rbiswas4/TdasPop/actions/workflows/tests.yml)[![PyPI version](https://badge.fury.io/py/tdaspop.svg)](https://badge.fury.io/py/tdaspop)
+[![tests](https://github.com/rbiswas4/TdasPop/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/rbiswas4/TdasPop/actions/workflows/tests.yml) [![PyPI version](https://badge.fury.io/py/tdaspop.svg)](https://pypi.org/project/tdaspop/)
 
-A base repository to provide common infrastructure in describing populations of Time Domain Astronomy Sources (astrophysical objects with luminosities varying over time scales to be detected as changing by LSST) of different classes, sampling those populations and validating the distributions.
+TdasPop models populations of astronomical sources whose brightness changes over time. You can describe the properties of individual sources, calculate event rates across redshift bins and draw samples for a simulated survey.
 
 ## Installation
-This project can be installed directly from github by cloning and running `setup.py`
-```
-python setup.py install
-```
-or it can be installed from the pypi server:
-```
-pip install tdaspop
-```
-## Description
-While the implementations of these classes will be specific for the case of any variable object, any simulated variable with this minimal class structure will be simulated by varsims. In practice, we expect that for a particular variable, it will be best to inherit from the classes in `varPop`. 
 
-A very simple example based on a a light curve being sinosoidal, devoid of astrophysics is shown [here](./examples/Demo_Population.ipynb). This demonstrates how to set up such a population without knowing the astrophysics of a particular example. It also demonstrates that this infrastructure does not require one to have a stochastic distribution in the sense that it samples each parameter. Therefore, one could use a finite set of template objects and parametrize the templates through a discrete index (as done here).
+Choose one of the following in a fresh Python environment. Both install the package as `tdaspop`.
 
-A couple of implementations of more realistic, astrophysical distributions are shown Supernovae Type Ia, modeled using the well known SALT model are setup in the [SNPop](https://github.com/rbiswas4/SNPop) repository. These population models `SimpleSALTPopulation` and `GMM_SALTPopulation`, coded up within the `snpop` package inherit from `varpop` populations and the code can be seen in a package [module](https://github.com/rbiswas4/SNPop/blob/master/snpop/saltpop.py), and their basic functionality is demonstrated as JuPyteR notebooks [here](https://github.com/rbiswas4/SNPop/blob/master/Examples/Demo_Gmm.ipynb) and [here](https://github.com/rbiswas4/SNPop/blob/master/Examples/Demo_SimpleSALTPopulation.ipynb). 
+**From [PyPI](https://pypi.org/project/tdaspop/)**
+
+The 0.2.0 wheel does not declare its runtime dependencies. Install them alongside the package.
+
+```sh
+python -m pip install numpy scipy astropy future tdaspop
+```
+
+**From source**
+
+Use the checkout for the latest changes, including `GMMSampler`. The requirements file also installs the tools used by the test suite.
+
+```sh
+git clone https://github.com/rbiswas4/TdasPop.git
+cd TdasPop
+python -m pip install -r install/pip-requirements.txt
+python -m pip install -e .
+```
+
+## Simulate a survey
+
+How many events does the model predict out to redshift 1.2 for a ten-year survey covering five square degrees? This example uses a rate proportional to `1 + z`.
+
+```python
+import numpy as np
+from tdaspop import PowerLawRates
+
+rates = PowerLawRates(
+    rng=np.random.RandomState(1),
+    sky_area=5.0,
+    survey_duration=10.0,
+    zbin_edges=np.linspace(0.0, 1.2, 201),  # 200 redshift bins
+    beta_rate=1.0,
+)
+print(f"Expected events: {rates.z_sample_sizes.sum():.1f}")
+print(f"Simulated events: {rates.z_samples.size}")
+```
+
+The model predicts about 6,911 events. `z_sample_sizes` gives the expected count in each redshift bin. `z_samples` contains one redshift per event in a random realization, so its length can differ from the expected total.
+
+## Examples
+
+- The [power-law rate notebook](examples/Demo_PowerLawRates.ipynb) checks the sum over redshift bins against the survey volume calculation.
+- [A two-source population](examples/Demo_Population.ipynb) shows how to subclass `tdaspop.BasePopulation` and look up parameters by source ID. This notebook also requires `pandas`.
+- [SNPop](https://github.com/rbiswas4/SNPop/blob/master/snpop/saltpop.py) uses `tdaspop.BasePopulation` to model Type Ia supernovae. See its [simple SALT population](https://github.com/rbiswas4/SNPop/blob/master/Examples/Demo_SimpleSALTPopulation.ipynb) and [Gaussian mixture](https://github.com/rbiswas4/SNPop/blob/master/Examples/Demo_Gmm.ipynb) notebooks.
 
 ## Releasing
 
